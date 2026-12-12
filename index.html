@@ -109,6 +109,7 @@
   .primary:disabled { opacity: .6; cursor: default; }
   .err { background: #fdecec; color: #9b1c1c; padding: 12px 14px; border-radius: 12px; margin-top: 16px; }
   .done { text-align: center; padding-top: 60px; }
+  .done .again { max-width: 360px; margin-top: 32px; }
   .done .ok { width: 84px; height: 84px; border-radius: 50%; background: #e7f0ff; color: #2f6fed;
               font-size: 44px; line-height: 84px; margin: 0 auto 24px; }
   @media (max-width: 1040px) {
@@ -216,6 +217,7 @@
       <div class="ok">&#10003;</div>
       <h1 id="doneTitle">Вы записаны!</h1>
       <div class="muted" id="doneText"></div>
+      <button class="primary again" id="again" type="button">Записаться ещё на один урок</button>
     </div>
   </section>
 </div>
@@ -415,6 +417,13 @@
         showErr('err2', 'Ошибка: ' + err.message);
       });
   });
+
+  // После успешной записи — снова к календарю (имя и класс остаются заполненными)
+  el('again').onclick = function () {
+    el('step3').hidden = true; el('step1').hidden = false; el('chosenBox').hidden = true;
+    selIdx = null;
+    load();
+  };
 
   function showErr(id, text) {
     var d = document.createElement('div'); d.className = 'err'; d.textContent = text;

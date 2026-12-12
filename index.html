@@ -221,8 +221,8 @@
 </div>
 
 <script>
-  var CFG = null;
-  var API_URL = 'https://script.google.com/macros/s/AKfycbzfX8Mo3evg6PzHLoQYQSjsPmOWOI4rxOWeCrtH8-krQQlbH04FYriLg3dj7KU9ilh2zg/exec';
+  var CFG = /*CFG*/{"title": "Запись на урок математики", "grades": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "Студент"], "lesson": 50, "owner": "Дин", "avatar": "👨‍🏫", "formats": {"1": "online", "2": "both", "3": "both", "4": "both", "5": "online", "6": "both", "7": "both"}, "subject": "Математика", "noticeTitle": "Правила отмены", "noticeText": "Отменить или перенести урок можно не позднее чем за 6 часов до его начала. При более поздней отмене урок оплачивается в полном объёме.", "tz": "Europe/Riga (GMT+02:00)"}/*END*/;
+  var API_URL = /*API*/'https://script.google.com/macros/s/AKfycbzfX8Mo3evg6PzHLoQYQSjsPmOWOI4rxOWeCrtH8-krQQlbH04FYriLg3dj7KU9ilh2zg/exec'/*END*/;
   var USE_GAS = !!(window.google && google.script && google.script.run);
 
   // Связь с сервером: внутри Apps Script — google.script.run, на отдельном сайте — fetch к /exec
@@ -238,7 +238,7 @@
     req.then(function (r) { return r.json(); })
       .then(function (d) {
         if (d && d.error) throw new Error(d.error);
-        if (fn === 'getSlots' && d.config && !CFG) { CFG = d.config; applyConfig(); }
+        if (fn === 'getSlots' && d.config) { CFG = d.config; applyConfig(); }
         ok(fn === 'getSlots' ? d.days : d);
       })
       .catch(function (e) { fail(e && e.message ? e : new Error('нет связи с сервером')); });
@@ -272,11 +272,14 @@
     el('noticeTitle').textContent = CFG.noticeTitle || '';
     el('noticeText').textContent = CFG.noticeText;
   } else { el('notice').hidden = true; }
+  var gs = el('grade'), keep = gs.value;
+  while (gs.options.length > 1) gs.remove(1);
   CFG.grades.forEach(function (g) {
     var o = document.createElement('option');
     o.value = g; o.textContent = isNum(g) ? g + ' класс' : g;
     el('grade').appendChild(o);
   });
+  gs.value = keep;
   }
   if (CFG) applyConfig();
 

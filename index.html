@@ -109,7 +109,15 @@
   .primary:disabled { opacity: .6; cursor: default; }
   .err { background: #fdecec; color: #9b1c1c; padding: 12px 14px; border-radius: 12px; margin-top: 16px; }
   .done { text-align: center; padding-top: 60px; }
-  .done .again { max-width: 360px; margin-top: 32px; }
+  .done .again { max-width: 360px; margin-top: 28px; }
+  .addcal { margin: 28px auto 0; max-width: 360px; }
+  .addcal-t { font-size: 15px; color: #4a5263; margin-bottom: 10px; }
+  .addcal-b { display: flex; gap: 10px; }
+  .calbtn { flex: 1; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 16px;
+            background: #f3f6fc; color: #2f6fed; text-decoration: none; font-size: 15px; font-weight: 500; }
+  .calbtn:hover { background: #e3ecfd; }
+  .calbtn.main { width: 100%; font-size: 16px; }
+  .calother { display: inline-block; margin-top: 10px; font-size: 14px; color: #7b88a8; }
   .done .ok { width: 84px; height: 84px; border-radius: 50%; background: #e7f0ff; color: #2f6fed;
               font-size: 44px; line-height: 84px; margin: 0 auto 24px; }
   @media (max-width: 1040px) {
@@ -217,13 +225,22 @@
       <div class="ok">&#10003;</div>
       <h1 id="doneTitle">Вы записаны!</h1>
       <div class="muted" id="doneText"></div>
+      <div class="addcal">
+        <div class="addcal-t" id="calTitle">Добавить в календарь</div>
+        <a class="calbtn main" id="calMain" href="#">📅 Добавить в календарь</a>
+        <div class="addcal-b" id="calBoth">
+          <a class="calbtn" id="icsBtn" href="#" download="urok.ics">📅 iPhone / Outlook</a>
+          <a class="calbtn" id="gcalBtn" href="#" target="_blank" rel="noopener">🤖 Android / Google</a>
+        </div>
+        <a class="calother" id="calOther" href="#">Другой календарь</a>
+      </div>
       <button class="primary again" id="again" type="button">Записаться ещё на один урок</button>
     </div>
   </section>
 </div>
 
 <script>
-  var CFG = /*CFG*/{"title": "Запись на урок математики", "grades": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "Студент"], "lesson": 50, "owner": "Дин", "avatar": "👨‍🏫", "formats": {"1": "online", "2": "both", "3": "both", "4": "both", "5": "online", "6": "both", "7": "both"}, "subject": "Математика", "noticeTitle": "Правила отмены", "noticeText": "Отменить или перенести урок можно не позднее чем за 6 часов до его начала. При более поздней отмене урок оплачивается в полном объёме.", "tz": "Europe/Riga (GMT+02:00)"}/*END*/;
+  var CFG = /*CFG*/{"title": "Запись на урок математики", "grades": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "Студент"], "lesson": 50, "owner": "Дин", "avatar": "👨‍🏫", "formats": {"1": "online", "2": "both", "3": "both", "4": "both", "5": "online", "6": "both", "7": "both"}, "subject": "Математика", "noticeTitle": "Правила отмены", "noticeText": "Отменить или перенести урок можно не позднее чем за 6 часов до его начала. При более поздней отмене урок оплачивается в полном объёме.", "tz": "Europe/Riga (GMT+02:00)", "reminderHours": 4}/*END*/;
   var API_URL = /*API*/'https://script.google.com/macros/s/AKfycbzfX8Mo3evg6PzHLoQYQSjsPmOWOI4rxOWeCrtH8-krQQlbH04FYriLg3dj7KU9ilh2zg/exec'/*END*/;
   var USE_GAS = !!(window.google && google.script && google.script.run);
 
@@ -405,6 +422,7 @@
     api('bookSlot', [s.start, el('name').value, el('grade').value, el('format').value], function (res) {
         btn.disabled = false; btn.textContent = 'Записаться';
         if (res.ok) {
+          setCalendarLinks(s.start, el('format').value);
           el('step2').hidden = true; el('step3').hidden = false;
           el('doneText').textContent = chosenLabel() + ', ' + FORMAT_NAMES[el('format').value].toLowerCase();
         } else if (res.message.indexOf('заняли') >= 0) {
@@ -417,6 +435,73 @@
         showErr('err2', 'Ошибка: ' + err.message);
       });
   });
+
+  // Ссылки «Добавить в календарь»: файл .ics (iPhone, Outlook, большинство Android) и Google Календарь
+  function utcStamp(ms) {
+    var d = new Date(ms);
+    return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' +
+      pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + '00Z';
+  }
+  function icsText(t) { return String(t).split(',').join(' ').split(';').join(' '); }
+  // Определяем телефон: iPhone/iPad — файл .ics, Android — Google Календарь, компьютер — обе кнопки
+  function phoneKind() {
+    var ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Android/.test(ua)) return 'android';
+    return 'other';
+  }
+  function showCalendarButtons(kind) {
+    var main = el('calMain');
+    if (kind === 'ios' || kind === 'android') {
+      var src = kind === 'ios' ? el('icsBtn') : el('gcalBtn');
+      main.href = src.href;
+      if (src.target) main.target = src.target; else main.removeAttribute('target');
+      if (src.hasAttribute('download')) main.setAttribute('download', src.getAttribute('download')); else main.removeAttribute('download');
+      main.hidden = false; el('calBoth').hidden = true; el('calOther').hidden = false;
+      el('calTitle').hidden = true;
+    } else {
+      main.hidden = true; el('calBoth').hidden = false; el('calOther').hidden = true;
+      el('calTitle').hidden = false;
+    }
+  }
+  el('calOther').onclick = function (e) {
+    e.preventDefault();
+    el('calMain').hidden = true; el('calBoth').hidden = false; el('calOther').hidden = true;
+    el('calTitle').hidden = false;
+  };
+
+  function setCalendarLinks(startMs, format) {
+    var endMs = startMs + CFG.lesson * 60000;
+    var title = 'Урок математики — ' + (format === 'online' ? 'Онлайн' : 'Очно');
+    var desc = (format === 'online' ? 'Формат: онлайн' : 'Формат: очно') +
+      (CFG.noticeText ? '. ' + CFG.noticeText : '');
+    var NL = String.fromCharCode(13, 10);
+    function fold(line) {  // строки .ics не длиннее 75 байт (кириллица — 2 байта на букву)
+      var out = [];
+      while (line.length > 35) { out.push(line.slice(0, 35)); line = ' ' + line.slice(35); }
+      out.push(line); return out.join(NL);
+    }
+    var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//din-math//booking//RU', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      'UID:' + startMs + '-' + Math.random().toString(36).slice(2) + '@din-math',
+      'DTSTAMP:' + utcStamp(Date.now()),
+      'DTSTART:' + utcStamp(startMs), 'DTEND:' + utcStamp(endMs),
+      'SUMMARY:' + icsText(title), 'DESCRIPTION:' + icsText(desc),
+      'BEGIN:VALARM', 'TRIGGER:-PT' + (CFG.reminderHours || 4) + 'H', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsText(title), 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR'].map(fold).join(NL) + NL;
+    if (API_URL) {
+      // На отдельном сайте файл отдаёт скрипт: так iPhone сразу предлагает «Добавить в Календарь»
+      el('icsBtn').href = API_URL + '?action=ics&start=' + startMs + '&format=' + format;
+      el('icsBtn').removeAttribute('download');
+    } else {
+      el('icsBtn').href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+    }
+    el('gcalBtn').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+      '&text=' + encodeURIComponent(title) +
+      '&dates=' + utcStamp(startMs) + '/' + utcStamp(endMs) +
+      '&details=' + encodeURIComponent(desc);
+    showCalendarButtons(phoneKind());
+  }
 
   // После успешной записи — снова к календарю (имя и класс остаются заполненными)
   el('again').onclick = function () {

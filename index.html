@@ -118,6 +118,8 @@
   .calbtn:hover { background: #e3ecfd; }
   .calbtn.main { width: 100%; font-size: 16px; }
   .calother { display: inline-block; margin-top: 10px; font-size: 14px; color: #7b88a8; }
+  .calalt { margin-top: 12px; font-size: 14px; color: #7b88a8; }
+  .calalt a { color: #2f6fed; font-weight: 500; }
   .done .ok { width: 84px; height: 84px; border-radius: 50%; background: #e7f0ff; color: #2f6fed;
               font-size: 44px; line-height: 84px; margin: 0 auto 24px; }
   @media (max-width: 1040px) {
@@ -232,6 +234,7 @@
           <a class="calbtn" id="icsBtn" href="#" download="urok.ics">📅 iPhone / Outlook</a>
           <a class="calbtn" id="gcalBtn" href="#" target="_blank" rel="noopener">🤖 Android / Google</a>
         </div>
+        <div class="calalt" id="calAlt" hidden>Не добавилось? <a id="calAltLink" href="#" target="_blank" rel="noopener">Добавить в Google Календарь</a></div>
         <a class="calother" id="calOther" href="#">Другой календарь</a>
       </div>
       <button class="primary again" id="again" type="button">Записаться ещё на один урок</button>
@@ -457,11 +460,15 @@
       main.href = src.href;
       if (src.target) main.target = src.target; else main.removeAttribute('target');
       if (src.hasAttribute('download')) main.setAttribute('download', src.getAttribute('download')); else main.removeAttribute('download');
-      main.hidden = false; el('calBoth').hidden = true; el('calOther').hidden = false;
+      main.hidden = false; el('calBoth').hidden = true;
       el('calTitle').hidden = true;
+      // iPhone: запасная ссылка на Google Календарь сразу на виду (если в iPhone нет своего календаря)
+      el('calAlt').hidden = kind !== 'ios';
+      el('calAltLink').href = el('gcalBtn').href;
+      el('calOther').hidden = kind === 'ios';
     } else {
       main.hidden = true; el('calBoth').hidden = false; el('calOther').hidden = true;
-      el('calTitle').hidden = false;
+      el('calTitle').hidden = false; el('calAlt').hidden = true;
     }
   }
   el('calOther').onclick = function (e) {

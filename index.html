@@ -110,6 +110,10 @@
   .err { background: #fdecec; color: #9b1c1c; padding: 12px 14px; border-radius: 12px; margin-top: 16px; }
   .done { text-align: center; padding-top: 60px; }
   .done .again { max-width: 360px; margin-top: 28px; }
+  .done .meet { display: flex; align-items: center; justify-content: center; max-width: 360px; margin: 24px auto 0;
+                text-decoration: none; background: #16a34a; }
+  .done .addr { display: flex; align-items: center; justify-content: center; max-width: 360px; margin: 24px auto 0;
+                text-decoration: none; background: #f3f6fc; color: #2f6fed; }
   .addcal { margin: 28px auto 0; max-width: 360px; }
   .addcal-t { font-size: 15px; color: #4a5263; margin-bottom: 10px; }
   .addcal-b { display: flex; gap: 10px; }
@@ -227,6 +231,8 @@
       <div class="ok">&#10003;</div>
       <h1 id="doneTitle">Вы записаны!</h1>
       <div class="muted" id="doneText"></div>
+      <a class="primary meet" id="meetLink" href="#" target="_blank" rel="noopener" hidden>💻 Ссылка на онлайн-урок</a>
+      <a class="primary addr" id="addrLink" href="#" target="_blank" rel="noopener" hidden></a>
       <div class="addcal">
         <div class="addcal-t" id="calTitle">Добавить в календарь</div>
         <a class="calbtn main" id="calMain" href="#">📅 Добавить в календарь</a>
@@ -425,7 +431,14 @@
     api('bookSlot', [s.start, el('name').value, el('grade').value, el('format').value], function (res) {
         btn.disabled = false; btn.textContent = 'Записаться';
         if (res.ok) {
-          setCalendarLinks(s.start, el('format').value);
+          setCalendarLinks(s.start, el('format').value, res.link || '', res.address || '');
+          el('addrLink').hidden = !res.address;
+          if (res.address) {
+            el('addrLink').textContent = '📍 ' + res.address;
+            el('addrLink').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(res.address);
+          }
+          el('meetLink').hidden = !res.link;
+          if (res.link) el('meetLink').href = res.link;
           el('step2').hidden = true; el('step3').hidden = false;
           el('doneText').textContent = chosenLabel() + ', ' + FORMAT_NAMES[el('format').value].toLowerCase();
         } else if (res.message.indexOf('заняли') >= 0) {
@@ -477,10 +490,12 @@
     el('calTitle').hidden = false;
   };
 
-  function setCalendarLinks(startMs, format) {
+  function setCalendarLinks(startMs, format, link, address) {
     var endMs = startMs + CFG.lesson * 60000;
     var title = 'Урок математики — ' + (format === 'online' ? 'Онлайн' : 'Очно');
     var desc = (format === 'online' ? 'Формат: онлайн' : 'Формат: очно') +
+      (link ? '. Ссылка на урок: ' + link : '') +
+      (address ? '. Адрес: ' + address : '') +
       (CFG.noticeText ? '. ' + CFG.noticeText : '');
     var NL = String.fromCharCode(13, 10);
     function fold(line) {  // строки .ics не длиннее 75 байт (кириллица — 2 байта на букву)
@@ -506,7 +521,8 @@
     el('gcalBtn').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
       '&text=' + encodeURIComponent(title) +
       '&dates=' + utcStamp(startMs) + '/' + utcStamp(endMs) +
-      '&details=' + encodeURIComponent(desc);
+      '&details=' + encodeURIComponent(desc) +
+      ((link || address) ? '&location=' + encodeURIComponent(link || address) : '');
     showCalendarButtons(phoneKind());
   }
 

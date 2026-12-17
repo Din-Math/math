@@ -110,8 +110,6 @@
   .err { background: #fdecec; color: #9b1c1c; padding: 12px 14px; border-radius: 12px; margin-top: 16px; }
   .done { text-align: center; padding-top: 60px; }
   .done .again { max-width: 360px; margin-top: 28px; }
-  .done .meet { display: flex; align-items: center; justify-content: center; max-width: 360px; margin: 24px auto 0;
-                text-decoration: none; background: #16a34a; }
   .done .addr { display: flex; align-items: center; justify-content: center; max-width: 360px; margin: 24px auto 0;
                 text-decoration: none; background: #f3f6fc; color: #2f6fed; }
   .addcal { margin: 28px auto 0; max-width: 360px; }
@@ -231,7 +229,6 @@
       <div class="ok">&#10003;</div>
       <h1 id="doneTitle">Вы записаны!</h1>
       <div class="muted" id="doneText"></div>
-      <a class="primary meet" id="meetLink" href="#" target="_blank" rel="noopener" hidden>💻 Ссылка на онлайн-урок</a>
       <a class="primary addr" id="addrLink" href="#" target="_blank" rel="noopener" hidden></a>
       <div class="addcal">
         <div class="addcal-t" id="calTitle">Добавить в календарь</div>
@@ -437,8 +434,6 @@
             el('addrLink').textContent = '📍 ' + res.address;
             el('addrLink').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(res.address);
           }
-          el('meetLink').hidden = !res.link;
-          if (res.link) el('meetLink').href = res.link;
           el('step2').hidden = true; el('step3').hidden = false;
           el('doneText').textContent = chosenLabel() + ', ' + FORMAT_NAMES[el('format').value].toLowerCase();
         } else if (res.message.indexOf('заняли') >= 0) {
